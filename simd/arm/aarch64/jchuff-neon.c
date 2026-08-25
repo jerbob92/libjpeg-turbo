@@ -209,7 +209,7 @@ jsimd_huff_encode_one_block_neon(void *state, JOCTET *buffer, JCOEFPTR block,
   /* Set up state and bit buffer for output bitstream. */
   working_state *state_ptr = (working_state *)state;
   int free_bits = state_ptr->cur.free_bits;
-  size_t put_buffer = state_ptr->cur.put_buffer;
+  neon_bit_buf_type put_buffer = state_ptr->cur.put_buffer;
 
   /* Encode DC coefficient. */
 

@@ -17,14 +17,25 @@
  * but must not be updated permanently until we complete the MCU.
  */
 
-#if SIMD_ARCHITECTURE == ARM64
+#if SIMD_ARCHITECTURE == ARM64 || defined(WASM_NEON_HUFF64)
 #define BIT_BUF_SIZE  64
 #else
 #define BIT_BUF_SIZE  32
 #endif
 
+/* The bit buffer does not have to follow the pointer width.  On wasm32 size_t
+ * is 32-bit, but 64-bit integer operations are native, so a 64-bit buffer
+ * costs nothing and halves the number of flushes.  (src/jchuff.c already
+ * allows this for i386, where simd_bit_buf_type is wider than size_t.)
+ */
+#if defined(WASM_NEON_HUFF64)
+typedef unsigned long long neon_bit_buf_type;
+#else
+typedef size_t neon_bit_buf_type;
+#endif
+
 typedef struct {
-  size_t put_buffer;                    /* current bit accumulation buffer */
+  neon_bit_buf_type put_buffer;         /* current bit accumulation buffer */
   int free_bits;                        /* # of bits available in it */
   int last_dc_val[MAX_COMPS_IN_SCAN];   /* last DC coef for each component */
 } savable_state;
@@ -54,7 +65,7 @@ typedef struct {
  * directly to the output buffer.  Otherwise, use the EMIT_BYTE() macro to
  * encode 0xFF as 0xFF 0x00.
  */
-#if SIMD_ARCHITECTURE == ARM64
+#if BIT_BUF_SIZE == 64
 
 #define FLUSH() { \
   if (put_buffer & 0x8080808080808080 & ~(put_buffer + 0x0101010101010101)) { \

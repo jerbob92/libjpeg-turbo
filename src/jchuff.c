@@ -50,7 +50,8 @@ typedef size_t bit_buf_type;
 #endif
 
 #if defined(WITH_SIMD) && \
-    SIMD_ARCHITECTURE != ARM64 && SIMD_ARCHITECTURE != ARM
+    ((SIMD_ARCHITECTURE != ARM64 && SIMD_ARCHITECTURE != ARM) || \
+     defined(WASM_NEON_HUFF64))
 typedef unsigned long long simd_bit_buf_type;
 #else
 typedef bit_buf_type simd_bit_buf_type;

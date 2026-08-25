@@ -417,8 +417,19 @@ endif() # WITH_SIMDE
 configure_file(arm/neon-compat.h.in arm/neon-compat.h @ONLY)
 include_directories(${CMAKE_CURRENT_BINARY_DIR}/arm)
 
+# -DWASM_NEON_HUFF64=1 (wasm + SIMDe only): take the aarch64 Huffman kernel and
+# a 64-bit bit buffer even though BITS is 32.  wasm32 maps to aarch32, which
+# ties the SIMD bit buffer to size_t and so halves it; 64-bit integer ops are
+# native in wasm, so that mapping costs performance for no reason.
+set(HUFF_BITS ${BITS})
+if(WASM_NEON_HUFF64)
+  set(HUFF_BITS 64)
+  add_definitions(-DWASM_NEON_HUFF64)
+  set(WASM_NEON_HUFF64 1 PARENT_SCOPE)   # src/jchuff.c needs it too
+endif()
+
 set(SIMD_SOURCES arm/jccolor-neon.c arm/jcgray-neon.c
-  arm/aarch${BITS}/jchuff-neon.c arm/jcphuff-neon.c arm/jcsample-neon.c
+  arm/aarch${HUFF_BITS}/jchuff-neon.c arm/jcphuff-neon.c arm/jcsample-neon.c
   arm/jdcolor-neon.c arm/jdmerge-neon.c arm/jdsample-neon.c arm/jfdctfst-neon.c
   arm/jfdctint-neon.c arm/jidctfst-neon.c arm/jidctint-neon.c
   arm/jidctred-neon.c arm/jquanti-neon.c)
