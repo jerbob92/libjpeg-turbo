@@ -17,6 +17,24 @@ option(WITH_WASM_SIMD "Build the hand-written WebAssembly SIMD128 kernels.  They
   FALSE)
 
 
+# Measurement helpers.  -DWASM_SIMD_OFF=IDCT_ISLOW switches one wasm kernel
+# off, -DNEON_SIMD_OFF=HUFF_ENCODE_ONE_BLOCK one translated Arm/Neon kernel,
+# handing that hook to whatever the dispatcher would otherwise pick.  Only the
+# dispatcher recompiles.  These sit ahead of the branch chain because
+# set_source_files_properties() is directory-scoped: inside one branch they
+# would silently do nothing for every other configuration.
+set(SIMD_OFF_DEFS)
+if(DEFINED WASM_SIMD_OFF)
+  list(APPEND SIMD_OFF_DEFS "WASM_SIMD_${WASM_SIMD_OFF}=0")
+endif()
+if(DEFINED NEON_SIMD_OFF)
+  list(APPEND SIMD_OFF_DEFS "NEON_SIMD_${NEON_SIMD_OFF}=0")
+endif()
+if(SIMD_OFF_DEFS)
+  set_source_files_properties(jsimd.c PROPERTIES
+    COMPILE_DEFINITIONS "${SIMD_OFF_DEFS}")
+endif()
+
 ###############################################################################
 # x86[-64] (NASM)
 ###############################################################################

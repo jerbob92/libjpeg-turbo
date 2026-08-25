@@ -1539,12 +1539,14 @@ jsimd_set_huff_encode_one_block(j_compress_ptr cinfo)
     return JSIMD_SSE2;
   }
 #elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM
+#if NEON_SIMD_HUFF_ENCODE_ONE_BLOCK
   if ((cinfo->master->simd_support & JSIMD_NEON) &&
       cinfo->master->simd_huffman) {
     cinfo->entropy->huff_encode_one_block_simd =
       jsimd_huff_encode_one_block_neon;
     return JSIMD_NEON;
   }
+#endif
 #endif
 
   return JSIMD_NONE;

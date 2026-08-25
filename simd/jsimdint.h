@@ -210,6 +210,14 @@ DEFINE_SIMD_EXTRGB_COLOR_DECONVERTERS(rvv)
  *   -DWASM_SIMD_DEFAULT=0 -DWASM_SIMD_IDCT_ISLOW=1
  */
 
+/* The same idea for the translated Arm/Neon kernels, so that a build can hand
+ * one hook back to C and measure what upstream's kernel is worth on its own
+ * terms.  Only the hooks we need to isolate are listed.
+ */
+#ifndef NEON_SIMD_HUFF_ENCODE_ONE_BLOCK
+#define NEON_SIMD_HUFF_ENCODE_ONE_BLOCK  1
+#endif
+
 #ifdef WITH_WASM_SIMD
 
 #ifndef WASM_SIMD_DEFAULT
