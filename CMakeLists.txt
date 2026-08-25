@@ -1087,7 +1087,12 @@ endif()
 #        with a 32-bit version of Visual C++ and /arch:IA32 (which was the
 #        default in Visual C++ 2010 and earlier)
 
-if(CPU_TYPE STREQUAL "x86_64" OR CPU_TYPE STREQUAL "i386")
+if(SIMD_ARCHITECTURE STREQUAL "WASM")
+  # Emscripten reports CPU_TYPE i386, which would select the x86 SSE expected
+  # results below.  The wasm kernels do not implement the float DCT/IDCT, so
+  # those tests see generic FPU results instead.
+  set(DEFAULT_FLOATTEST8 fp-contract)
+elseif(CPU_TYPE STREQUAL "x86_64" OR CPU_TYPE STREQUAL "i386")
   if(WITH_SIMD)
     set(DEFAULT_FLOATTEST8 sse)
   elseif(CPU_TYPE STREQUAL "x86_64")
@@ -1139,7 +1144,9 @@ if(FLOATTEST8)
   endif()
 endif()
 
-if(CPU_TYPE STREQUAL "x86_64")
+if(SIMD_ARCHITECTURE STREQUAL "WASM")
+  set(DEFAULT_FLOATTEST12 fp-contract)
+elseif(CPU_TYPE STREQUAL "x86_64")
   set(DEFAULT_FLOATTEST12 no-fp-contract)
 elseif(CPU_TYPE STREQUAL "powerpc" OR CPU_TYPE STREQUAL "arm64")
   if(CMAKE_C_COMPILER_ID MATCHES "Clang")
