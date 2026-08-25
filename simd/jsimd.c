@@ -68,6 +68,10 @@ init_simd(j_common_ptr cinfo)
     return;
 
   simd_support = jpeg_simd_cpu_support();
+#ifdef WITH_WASM_SIMD
+  /* SIMD128 is guaranteed at compile time in a wasm build. */
+  simd_support |= JSIMD_WASM;
+#endif
 
 #ifndef NO_GETENV
   /* Force different settings through environment variables */
@@ -122,6 +126,12 @@ jsimd_set_rgb_ycc(j_compress_ptr cinfo)
   if (!cinfo->cconvert)
     return JSIMD_NONE;
 
+#if defined(WITH_WASM_SIMD) && WASM_SIMD_RGB_YCC
+  if (cinfo->master->simd_support & JSIMD_WASM) {
+    SET_SIMD_EXTRGB_COLOR_CONVERTER(ycc, wasm);
+    return JSIMD_WASM;
+  }
+#endif
 #if SIMD_ARCHITECTURE == X86_64 || SIMD_ARCHITECTURE == I386
   if ((cinfo->master->simd_support & JSIMD_AVX2) &&
       IS_ALIGNED_AVX(jconst_rgb_ycc_convert_avx2)) {
@@ -139,7 +149,8 @@ jsimd_set_rgb_ycc(j_compress_ptr cinfo)
     return JSIMD_MMX;
   }
 #endif
-#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM
+#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM || \
+    defined(WITH_NEON_HEAD_TO_HEAD)
   if (cinfo->master->simd_support & JSIMD_NEON) {
     SET_SIMD_EXTRGB_COLOR_CONVERTER(ycc, neon);
     return JSIMD_NEON;
@@ -196,7 +207,8 @@ jsimd_set_rgb_gray(j_compress_ptr cinfo)
     return JSIMD_MMX;
   }
 #endif
-#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM
+#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM || \
+    defined(WITH_NEON_GAP_KERNELS)
   if (cinfo->master->simd_support & JSIMD_NEON) {
     SET_SIMD_EXTRGB_COLOR_CONVERTER(gray, neon);
     return JSIMD_NEON;
@@ -245,6 +257,12 @@ jsimd_set_ycc_rgb(j_decompress_ptr cinfo)
   if (!cinfo->cconvert)
     return JSIMD_NONE;
 
+#if defined(WITH_WASM_SIMD) && WASM_SIMD_YCC_RGB
+  if (cinfo->master->simd_support & JSIMD_WASM) {
+    SET_SIMD_EXTRGB_COLOR_DECONVERTER(wasm);
+    return JSIMD_WASM;
+  }
+#endif
 #if SIMD_ARCHITECTURE == X86_64 || SIMD_ARCHITECTURE == I386
   if ((cinfo->master->simd_support & JSIMD_AVX2) &&
       IS_ALIGNED_AVX(jconst_ycc_rgb_convert_avx2)) {
@@ -262,7 +280,8 @@ jsimd_set_ycc_rgb(j_decompress_ptr cinfo)
     return JSIMD_MMX;
   }
 #endif
-#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM
+#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM || \
+    defined(WITH_NEON_HEAD_TO_HEAD)
   if (cinfo->master->simd_support & JSIMD_NEON) {
     SET_SIMD_EXTRGB_COLOR_DECONVERTER(neon);
     return JSIMD_NEON;
@@ -291,7 +310,8 @@ jsimd_set_ycc_rgb(j_decompress_ptr cinfo)
 HIDDEN unsigned int
 jsimd_set_ycc_rgb565(j_decompress_ptr cinfo)
 {
-#if SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM
+#if SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM || \
+    defined(WITH_NEON_GAP_KERNELS)
   init_simd((j_common_ptr)cinfo);
 
   if (BITS_IN_JSAMPLE != 8)
@@ -333,6 +353,12 @@ jsimd_set_h2v1_downsample(j_compress_ptr cinfo)
   if (!cinfo->downsample)
     return JSIMD_NONE;
 
+#if defined(WITH_WASM_SIMD) && WASM_SIMD_H2V1_DOWNSAMPLE
+  if (cinfo->master->simd_support & JSIMD_WASM) {
+    cinfo->downsample->h2v1_downsample_simd = jsimd_h2v1_downsample_wasm;
+    return JSIMD_WASM;
+  }
+#endif
 #if SIMD_ARCHITECTURE == X86_64 || SIMD_ARCHITECTURE == I386
   if (cinfo->master->simd_support & JSIMD_AVX2) {
     cinfo->downsample->h2v1_downsample_simd = jsimd_h2v1_downsample_avx2;
@@ -348,7 +374,8 @@ jsimd_set_h2v1_downsample(j_compress_ptr cinfo)
     return JSIMD_MMX;
   }
 #endif
-#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM
+#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM || \
+    defined(WITH_NEON_HEAD_TO_HEAD)
   if (cinfo->master->simd_support & JSIMD_NEON) {
     cinfo->downsample->h2v1_downsample_simd = jsimd_h2v1_downsample_neon;
     return JSIMD_NEON;
@@ -393,6 +420,12 @@ jsimd_set_h2v2_downsample(j_compress_ptr cinfo)
   if (!cinfo->downsample)
     return JSIMD_NONE;
 
+#if defined(WITH_WASM_SIMD) && WASM_SIMD_H2V2_DOWNSAMPLE
+  if (cinfo->master->simd_support & JSIMD_WASM) {
+    cinfo->downsample->h2v2_downsample_simd = jsimd_h2v2_downsample_wasm;
+    return JSIMD_WASM;
+  }
+#endif
 #if SIMD_ARCHITECTURE == X86_64 || SIMD_ARCHITECTURE == I386
   if (cinfo->master->simd_support & JSIMD_AVX2) {
     cinfo->downsample->h2v2_downsample_simd = jsimd_h2v2_downsample_avx2;
@@ -408,7 +441,8 @@ jsimd_set_h2v2_downsample(j_compress_ptr cinfo)
     return JSIMD_MMX;
   }
 #endif
-#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM
+#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM || \
+    defined(WITH_NEON_HEAD_TO_HEAD)
   if (cinfo->master->simd_support & JSIMD_NEON) {
     cinfo->downsample->h2v2_downsample_simd = jsimd_h2v2_downsample_neon;
     return JSIMD_NEON;
@@ -473,7 +507,8 @@ jsimd_set_h2v1_upsample(j_decompress_ptr cinfo)
     return JSIMD_MMX;
   }
 #endif
-#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM
+#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM || \
+    defined(WITH_NEON_GAP_KERNELS)
   if (cinfo->master->simd_support & JSIMD_NEON) {
     cinfo->upsample->h2v1_upsample_simd = jsimd_h2v1_upsample_neon;
     return JSIMD_NEON;
@@ -531,7 +566,8 @@ jsimd_set_h2v2_upsample(j_decompress_ptr cinfo)
     return JSIMD_MMX;
   }
 #endif
-#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM
+#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM || \
+    defined(WITH_NEON_GAP_KERNELS)
   if (cinfo->master->simd_support & JSIMD_NEON) {
     cinfo->upsample->h2v2_upsample_simd = jsimd_h2v2_upsample_neon;
     return JSIMD_NEON;
@@ -574,6 +610,12 @@ jsimd_set_h2v1_fancy_upsample(j_decompress_ptr cinfo)
   if (!cinfo->upsample)
     return JSIMD_NONE;
 
+#if defined(WITH_WASM_SIMD) && WASM_SIMD_H2V1_FANCY_UPSAMPLE
+  if (cinfo->master->simd_support & JSIMD_WASM) {
+    cinfo->upsample->h2v1_upsample_simd = jsimd_h2v1_fancy_upsample_wasm;
+    return JSIMD_WASM;
+  }
+#endif
 #if SIMD_ARCHITECTURE == X86_64 || SIMD_ARCHITECTURE == I386
   if ((cinfo->master->simd_support & JSIMD_AVX2) &&
       IS_ALIGNED_AVX(jconst_fancy_upsample_avx2)) {
@@ -591,7 +633,8 @@ jsimd_set_h2v1_fancy_upsample(j_decompress_ptr cinfo)
     return JSIMD_MMX;
   }
 #endif
-#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM
+#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM || \
+    defined(WITH_NEON_HEAD_TO_HEAD)
   if (cinfo->master->simd_support & JSIMD_NEON) {
     cinfo->upsample->h2v1_upsample_simd = jsimd_h2v1_fancy_upsample_neon;
     return JSIMD_NEON;
@@ -639,6 +682,12 @@ jsimd_set_h2v2_fancy_upsample(j_decompress_ptr cinfo)
   if (!cinfo->upsample)
     return JSIMD_NONE;
 
+#if defined(WITH_WASM_SIMD) && WASM_SIMD_H2V2_FANCY_UPSAMPLE
+  if (cinfo->master->simd_support & JSIMD_WASM) {
+    cinfo->upsample->h2v2_upsample_simd = jsimd_h2v2_fancy_upsample_wasm;
+    return JSIMD_WASM;
+  }
+#endif
 #if SIMD_ARCHITECTURE == X86_64 || SIMD_ARCHITECTURE == I386
   if ((cinfo->master->simd_support & JSIMD_AVX2) &&
       IS_ALIGNED_AVX(jconst_fancy_upsample_avx2)) {
@@ -656,7 +705,8 @@ jsimd_set_h2v2_fancy_upsample(j_decompress_ptr cinfo)
     return JSIMD_MMX;
   }
 #endif
-#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM
+#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM || \
+    defined(WITH_NEON_HEAD_TO_HEAD)
   if (cinfo->master->simd_support & JSIMD_NEON) {
     cinfo->upsample->h2v2_upsample_simd = jsimd_h2v2_fancy_upsample_neon;
     return JSIMD_NEON;
@@ -692,7 +742,8 @@ jsimd_h2v2_fancy_upsample(j_decompress_ptr cinfo, jpeg_component_info *compptr,
 }
 
 
-#if SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM
+#if SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM || \
+    defined(WITH_NEON_HEAD_TO_HEAD)
 
 HIDDEN unsigned int
 jsimd_set_h1v2_fancy_upsample(j_decompress_ptr cinfo)
@@ -756,7 +807,8 @@ jsimd_set_h2v1_merged_upsample(j_decompress_ptr cinfo)
     return JSIMD_MMX;
   }
 #endif
-#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM
+#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM || \
+    defined(WITH_NEON_GAP_KERNELS)
   if (cinfo->master->simd_support & JSIMD_NEON) {
     SET_SIMD_EXTRGB_MERGED_UPSAMPLER(h2v1, neon);
     return JSIMD_NEON;
@@ -820,7 +872,8 @@ jsimd_set_h2v2_merged_upsample(j_decompress_ptr cinfo)
     return JSIMD_MMX;
   }
 #endif
-#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM
+#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM || \
+    defined(WITH_NEON_GAP_KERNELS)
   if (cinfo->master->simd_support & JSIMD_NEON) {
     SET_SIMD_EXTRGB_MERGED_UPSAMPLER(h2v2, neon);
     return JSIMD_NEON;
@@ -867,6 +920,12 @@ jsimd_set_convsamp(j_compress_ptr cinfo, convsamp_method_ptr *method)
   if (sizeof(DCTELEM) != 2)
     return JSIMD_NONE;
 
+#if defined(WITH_WASM_SIMD) && WASM_SIMD_CONVSAMP
+  if (cinfo->master->simd_support & JSIMD_WASM) {
+    *method = jsimd_convsamp_wasm;
+    return JSIMD_WASM;
+  }
+#endif
 #if SIMD_ARCHITECTURE == X86_64 || SIMD_ARCHITECTURE == I386
   if (cinfo->master->simd_support & JSIMD_AVX2) {
     *method = jsimd_convsamp_avx2;
@@ -882,7 +941,8 @@ jsimd_set_convsamp(j_compress_ptr cinfo, convsamp_method_ptr *method)
     return JSIMD_MMX;
   }
 #endif
-#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM
+#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM || \
+    defined(WITH_NEON_HEAD_TO_HEAD)
   if (cinfo->master->simd_support & JSIMD_NEON) {
     *method = jsimd_convsamp_neon;
     return JSIMD_NEON;
@@ -945,6 +1005,12 @@ jsimd_set_fdct_islow(j_compress_ptr cinfo, forward_DCT_method_ptr *method)
   if (sizeof(DCTELEM) != 2)
     return JSIMD_NONE;
 
+#if defined(WITH_WASM_SIMD) && WASM_SIMD_FDCT_ISLOW
+  if (cinfo->master->simd_support & JSIMD_WASM) {
+    *method = jsimd_fdct_islow_wasm;
+    return JSIMD_WASM;
+  }
+#endif
 #if SIMD_ARCHITECTURE == X86_64 || SIMD_ARCHITECTURE == I386
   if ((cinfo->master->simd_support & JSIMD_AVX2) &&
       IS_ALIGNED_AVX(jconst_fdct_islow_avx2)) {
@@ -962,7 +1028,8 @@ jsimd_set_fdct_islow(j_compress_ptr cinfo, forward_DCT_method_ptr *method)
     return JSIMD_MMX;
   }
 #endif
-#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM
+#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM || \
+    defined(WITH_NEON_HEAD_TO_HEAD)
   if (cinfo->master->simd_support & JSIMD_NEON) {
     *method = jsimd_fdct_islow_neon;
     return JSIMD_NEON;
@@ -1008,7 +1075,8 @@ jsimd_set_fdct_ifast(j_compress_ptr cinfo, forward_DCT_method_ptr *method)
     return JSIMD_MMX;
   }
 #endif
-#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM
+#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM || \
+    defined(WITH_NEON_GAP_KERNELS)
   if (cinfo->master->simd_support & JSIMD_NEON) {
     *method = jsimd_fdct_ifast_neon;
     return JSIMD_NEON;
@@ -1070,6 +1138,12 @@ jsimd_set_quantize(j_compress_ptr cinfo, quantize_method_ptr *method)
   if (sizeof(DCTELEM) != 2)
     return JSIMD_NONE;
 
+#if defined(WITH_WASM_SIMD) && WASM_SIMD_QUANTIZE
+  if (cinfo->master->simd_support & JSIMD_WASM) {
+    *method = jsimd_quantize_wasm;
+    return JSIMD_WASM;
+  }
+#endif
 #if SIMD_ARCHITECTURE == X86_64 || SIMD_ARCHITECTURE == I386
   if (cinfo->master->simd_support & JSIMD_AVX2) {
     *method = jsimd_quantize_avx2;
@@ -1085,7 +1159,8 @@ jsimd_set_quantize(j_compress_ptr cinfo, quantize_method_ptr *method)
     return JSIMD_MMX;
   }
 #endif
-#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM
+#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM || \
+    defined(WITH_NEON_HEAD_TO_HEAD)
   if (cinfo->master->simd_support & JSIMD_NEON) {
     *method = jsimd_quantize_neon;
     return JSIMD_NEON;
@@ -1159,6 +1234,12 @@ jsimd_set_idct_islow(j_decompress_ptr cinfo)
   if (!cinfo->idct)
     return JSIMD_NONE;
 
+#if defined(WITH_WASM_SIMD) && WASM_SIMD_IDCT_ISLOW
+  if (cinfo->master->simd_support & JSIMD_WASM) {
+    cinfo->idct->idct_simd = jsimd_idct_islow_wasm;
+    return JSIMD_WASM;
+  }
+#endif
 #if SIMD_ARCHITECTURE == X86_64 || SIMD_ARCHITECTURE == I386
   if ((cinfo->master->simd_support & JSIMD_AVX2) &&
       IS_ALIGNED_AVX(jconst_idct_islow_avx2)) {
@@ -1176,7 +1257,8 @@ jsimd_set_idct_islow(j_decompress_ptr cinfo)
     return JSIMD_MMX;
   }
 #endif
-#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM
+#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM || \
+    defined(WITH_NEON_HEAD_TO_HEAD)
   if (cinfo->master->simd_support & JSIMD_NEON) {
     cinfo->idct->idct_simd = jsimd_idct_islow_neon;
     return JSIMD_NEON;
@@ -1242,7 +1324,8 @@ jsimd_set_idct_ifast(j_decompress_ptr cinfo)
     return JSIMD_MMX;
   }
 #endif
-#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM
+#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM || \
+    defined(WITH_NEON_GAP_KERNELS)
   if (cinfo->master->simd_support & JSIMD_NEON) {
     cinfo->idct->idct_simd = jsimd_idct_ifast_neon;
     return JSIMD_NEON;
@@ -1357,7 +1440,8 @@ jsimd_set_idct_2x2(j_decompress_ptr cinfo)
     return JSIMD_MMX;
   }
 #endif
-#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM
+#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM || \
+    defined(WITH_NEON_GAP_KERNELS)
   if (cinfo->master->simd_support & JSIMD_NEON) {
     cinfo->idct->idct_2x2_simd = jsimd_idct_2x2_neon;
     return JSIMD_NEON;
@@ -1406,7 +1490,8 @@ jsimd_set_idct_4x4(j_decompress_ptr cinfo)
     return JSIMD_MMX;
   }
 #endif
-#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM
+#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM || \
+    defined(WITH_NEON_GAP_KERNELS)
   if (cinfo->master->simd_support & JSIMD_NEON) {
     cinfo->idct->idct_4x4_simd = jsimd_idct_4x4_neon;
     return JSIMD_NEON;
@@ -1437,6 +1522,14 @@ jsimd_set_huff_encode_one_block(j_compress_ptr cinfo)
   if (!cinfo->entropy)
     return JSIMD_NONE;
 
+#if defined(WITH_WASM_SIMD) && WASM_SIMD_HUFF_ENCODE_ONE_BLOCK
+  if ((cinfo->master->simd_support & JSIMD_WASM) &&
+      cinfo->master->simd_huffman) {
+    cinfo->entropy->huff_encode_one_block_simd =
+      jsimd_huff_encode_one_block_wasm;
+    return JSIMD_WASM;
+  }
+#endif
 #if SIMD_ARCHITECTURE == X86_64 || SIMD_ARCHITECTURE == I386
   if ((cinfo->master->simd_support & JSIMD_SSE2) &&
       cinfo->master->simd_huffman &&
@@ -1467,13 +1560,21 @@ jsimd_set_encode_mcu_AC_first_prepare(j_compress_ptr cinfo,
   if (sizeof(JCOEF) != 2)
     return JSIMD_NONE;
 
+#if defined(WITH_WASM_SIMD) && WASM_SIMD_ENCODE_MCU_AC_FIRST_PREPARE
+  if ((cinfo->master->simd_support & JSIMD_WASM) &&
+      cinfo->master->simd_huffman) {
+    *method = jsimd_encode_mcu_AC_first_prepare_wasm;
+    return JSIMD_WASM;
+  }
+#endif
 #if SIMD_ARCHITECTURE == X86_64 || SIMD_ARCHITECTURE == I386
   if ((cinfo->master->simd_support & JSIMD_SSE2) &&
       cinfo->master->simd_huffman) {
     *method = jsimd_encode_mcu_AC_first_prepare_sse2;
     return JSIMD_SSE2;
   }
-#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM
+#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM || \
+    defined(WITH_NEON_HEAD_TO_HEAD)
   if ((cinfo->master->simd_support & JSIMD_NEON) &&
       cinfo->master->simd_huffman) {
     *method = jsimd_encode_mcu_AC_first_prepare_neon;
@@ -1494,13 +1595,21 @@ jsimd_set_encode_mcu_AC_refine_prepare(j_compress_ptr cinfo,
   if (sizeof(JCOEF) != 2)
     return JSIMD_NONE;
 
+#if defined(WITH_WASM_SIMD) && WASM_SIMD_ENCODE_MCU_AC_REFINE_PREPARE
+  if ((cinfo->master->simd_support & JSIMD_WASM) &&
+      cinfo->master->simd_huffman) {
+    *method = jsimd_encode_mcu_AC_refine_prepare_wasm;
+    return JSIMD_WASM;
+  }
+#endif
 #if SIMD_ARCHITECTURE == X86_64 || SIMD_ARCHITECTURE == I386
   if ((cinfo->master->simd_support & JSIMD_SSE2) &&
       cinfo->master->simd_huffman) {
     *method = jsimd_encode_mcu_AC_refine_prepare_sse2;
     return JSIMD_SSE2;
   }
-#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM
+#elif SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM || \
+    defined(WITH_NEON_HEAD_TO_HEAD)
   if ((cinfo->master->simd_support & JSIMD_NEON) &&
       cinfo->master->simd_huffman) {
     *method = jsimd_encode_mcu_AC_refine_prepare_neon;

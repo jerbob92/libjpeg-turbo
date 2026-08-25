@@ -39,6 +39,8 @@ static const char *instrset_name(int instrset) {
       return "Neon";
     case JSIMD_RVV:
       return "RVV";
+    case JSIMD_WASM:
+      return "wasm";
     case JSIMD_ALTIVEC:
       return "AltiVec";
     case JSIMD_AVX2:

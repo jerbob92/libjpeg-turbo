@@ -198,6 +198,99 @@ DEFINE_SIMD_EXTRGB_COLOR_DECONVERTERS(altivec)
 
 DEFINE_SIMD_EXTRGB_COLOR_DECONVERTERS(rvv)
 
+/* WebAssembly SIMD128 ------------------------------------------------------
+ *
+ * Hand-written SIMD128 kernels, bit-identical to the scalar C paths by
+ * construction.  They coexist with the Arm/Neon kernels translated by
+ * WITH_SIMDE: where a wasm kernel exists it is preferred, and every other
+ * kernel still comes from the translated set, so coverage is never reduced.
+ *
+ * Each kernel can be switched off individually, which lets a build isolate
+ * one kernel (or none) for measurement:
+ *   -DWASM_SIMD_DEFAULT=0 -DWASM_SIMD_IDCT_ISLOW=1
+ */
+
+#ifdef WITH_WASM_SIMD
+
+#ifndef WASM_SIMD_DEFAULT
+#define WASM_SIMD_DEFAULT  1
+#endif
+#ifndef WASM_SIMD_YCC_RGB
+#define WASM_SIMD_YCC_RGB  WASM_SIMD_DEFAULT
+#endif
+#ifndef WASM_SIMD_RGB_YCC
+#define WASM_SIMD_RGB_YCC  WASM_SIMD_DEFAULT
+#endif
+#ifndef WASM_SIMD_H2V1_FANCY_UPSAMPLE
+#define WASM_SIMD_H2V1_FANCY_UPSAMPLE  WASM_SIMD_DEFAULT
+#endif
+#ifndef WASM_SIMD_H2V2_FANCY_UPSAMPLE
+#define WASM_SIMD_H2V2_FANCY_UPSAMPLE  WASM_SIMD_DEFAULT
+#endif
+#ifndef WASM_SIMD_H2V1_DOWNSAMPLE
+#define WASM_SIMD_H2V1_DOWNSAMPLE  WASM_SIMD_DEFAULT
+#endif
+#ifndef WASM_SIMD_H2V2_DOWNSAMPLE
+#define WASM_SIMD_H2V2_DOWNSAMPLE  WASM_SIMD_DEFAULT
+#endif
+#ifndef WASM_SIMD_IDCT_ISLOW
+#define WASM_SIMD_IDCT_ISLOW  WASM_SIMD_DEFAULT
+#endif
+#ifndef WASM_SIMD_FDCT_ISLOW
+#define WASM_SIMD_FDCT_ISLOW  WASM_SIMD_DEFAULT
+#endif
+#ifndef WASM_SIMD_CONVSAMP
+#define WASM_SIMD_CONVSAMP  WASM_SIMD_DEFAULT
+#endif
+#ifndef WASM_SIMD_QUANTIZE
+#define WASM_SIMD_QUANTIZE  WASM_SIMD_DEFAULT
+#endif
+#ifndef WASM_SIMD_HUFF_ENCODE_ONE_BLOCK
+#define WASM_SIMD_HUFF_ENCODE_ONE_BLOCK  WASM_SIMD_DEFAULT
+#endif
+#ifndef WASM_SIMD_ENCODE_MCU_AC_FIRST_PREPARE
+#define WASM_SIMD_ENCODE_MCU_AC_FIRST_PREPARE  WASM_SIMD_DEFAULT
+#endif
+#ifndef WASM_SIMD_ENCODE_MCU_AC_REFINE_PREPARE
+#define WASM_SIMD_ENCODE_MCU_AC_REFINE_PREPARE  WASM_SIMD_DEFAULT
+#endif
+
+DEFINE_SIMD_EXTRGB_COLOR_CONVERTERS(ycc, wasm)
+DEFINE_SIMD_EXTRGB_COLOR_DECONVERTERS(wasm)
+
+EXTERN(void) jsimd_convsamp_wasm
+  (JSAMPARRAY sample_data, JDIMENSION start_col, DCTELEM *workspace);
+EXTERN(void) jsimd_fdct_islow_wasm
+  (DCTELEM *data);
+EXTERN(void) jsimd_h2v1_downsample_wasm
+  (JDIMENSION image_width, int max_v_samp_factor, JDIMENSION v_samp_factor,
+   JDIMENSION width_in_blocks, JSAMPARRAY input_data, JSAMPARRAY output_data);
+EXTERN(void) jsimd_h2v1_fancy_upsample_wasm
+  (int max_v_samp_factor, JDIMENSION downsampled_width, JSAMPARRAY input_data,
+   JSAMPARRAY *output_data_ptr);
+EXTERN(void) jsimd_h2v2_downsample_wasm
+  (JDIMENSION image_width, int max_v_samp_factor, JDIMENSION v_samp_factor,
+   JDIMENSION width_in_blocks, JSAMPARRAY input_data, JSAMPARRAY output_data);
+EXTERN(void) jsimd_h2v2_fancy_upsample_wasm
+  (int max_v_samp_factor, JDIMENSION downsampled_width, JSAMPARRAY input_data,
+   JSAMPARRAY *output_data_ptr);
+EXTERN(void) jsimd_idct_islow_wasm
+  (void *dct_table, JCOEFPTR coef_block, JSAMPARRAY output_buf,
+   JDIMENSION output_col);
+EXTERN(void) jsimd_quantize_wasm
+  (JCOEFPTR coef_block, DCTELEM *divisors, DCTELEM *workspace);
+EXTERN(JOCTET *) jsimd_huff_encode_one_block_wasm
+  (void *state, JOCTET *buffer, JCOEFPTR block, int last_dc_val, void *dctbl,
+   void *actbl);
+EXTERN(void) jsimd_encode_mcu_AC_first_prepare_wasm
+  (const JCOEF *block, const int *jpeg_natural_order_start, int Sl, int Al,
+   UJCOEF *values, size_t *zerobits);
+EXTERN(int) jsimd_encode_mcu_AC_refine_prepare_wasm
+  (const JCOEF *block, const int *jpeg_natural_order_start, int Sl, int Al,
+   UJCOEF *absvalues, size_t *bits);
+
+#endif /* WITH_WASM_SIMD */
+
 DEFINE_SIMD_EXTRGB_COLOR_DECONVERTERS(mmi)
 
 
