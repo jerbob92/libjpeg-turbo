@@ -75,6 +75,10 @@
 
 #define SIMD_ARCHITECTURE  @SIMD_ARCHITECTURE@
 
+/* Whether the translated Arm/Neon kernels are compiled in alongside a
+   different SIMD_ARCHITECTURE to cover operations it does not implement. */
+#cmakedefine WITH_NEON_GAP_KERNELS 1
+
 /* Whether the Arm/Neon Huffman kernel uses a 64-bit bit buffer on a 32-bit
    platform (wasm32), where 64-bit integer operations are native. */
 #cmakedefine WASM_NEON_HUFF64 1

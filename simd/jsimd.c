@@ -743,7 +743,7 @@ jsimd_h2v2_fancy_upsample(j_decompress_ptr cinfo, jpeg_component_info *compptr,
 
 
 #if SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM || \
-    defined(WITH_NEON_HEAD_TO_HEAD)
+    defined(WITH_NEON_HEAD_TO_HEAD) || defined(WITH_NEON_GAP_KERNELS)
 
 HIDDEN unsigned int
 jsimd_set_h1v2_fancy_upsample(j_decompress_ptr cinfo)

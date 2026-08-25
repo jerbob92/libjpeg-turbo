@@ -78,6 +78,10 @@ if(WITH_SIMDE)
     COMPILE_FLAGS "-mfpu=neon -DNEON_INTRINSICS -DWITH_NEON_GAP_KERNELS")
   set(SIMD_SOURCES ${SIMD_SOURCES} ${NEON_GAP_SOURCES})
   add_definitions(-DWITH_NEON_GAP_KERNELS)
+  # src/jdsample.c also has to see this: the h1v2 hook is guarded there too,
+  # and add_definitions() reaches this directory only.  jconfigint.h is how
+  # upstream already carries SIMD_ARCHITECTURE across the same boundary.
+  set(WITH_NEON_GAP_KERNELS 1 PARENT_SCOPE)
 endif()
 
 add_library(simd OBJECT ${SIMD_SOURCES} wasm/jsimdcpu.c jsimd.c)

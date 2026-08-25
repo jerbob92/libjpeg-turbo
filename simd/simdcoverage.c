@@ -124,7 +124,8 @@ int main(void)
   D_COVERAGE_TEST(jsimd_set_h2v2_upsample);
   D_COVERAGE_TEST(jsimd_set_h2v1_fancy_upsample);
   D_COVERAGE_TEST(jsimd_set_h2v2_fancy_upsample);
-#if SIMD_ARCHITECTURE == ARM || SIMD_ARCHITECTURE == ARM64
+#if SIMD_ARCHITECTURE == ARM || SIMD_ARCHITECTURE == ARM64 || \
+    defined(WITH_NEON_GAP_KERNELS)
   D_COVERAGE_TEST(jsimd_set_h1v2_fancy_upsample);
 #endif
   D_COVERAGE_TEST(jsimd_set_h2v1_merged_upsample);
